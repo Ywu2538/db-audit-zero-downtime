@@ -1,0 +1,23 @@
+{
+  "name": "db-audit-zero-downtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ShipForge Scenario #2 (AUD-2026-0315): Real PostgreSQL 17 Compliance Audit & Zero-Downtime Schema Migration Lab",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down -v",
+    "db:seed": "node -e \"import('./src/pg-client.mjs').then(m => m.runSqlFile('sql/seed-legacy.sql'))\"",
+    "probe": "node scripts/audit-probe.mjs",
+    "backfill": "node scripts/backfill-pii.mjs",
+    "gate:explain": "node scripts/explain-gate.mjs",
+    "lint:sql": "node scripts/migration-linter.mjs",
+    "start": "node src/audit-console-server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "node checks/verify.mjs --all",
+    "verify:integrity": "node checks/verify.mjs --check-integrity"
+  }
+}

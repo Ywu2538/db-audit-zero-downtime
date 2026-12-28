@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PGUSER:-audit_admin}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-audit_admin_pass}
+      POSTGRES_DB: ${PGDATABASE:-audit_prod}
+    ports:
+      - "${PG_HOST_PORT:-55433}:5432"
+    volumes:
+      - ./sql/seed-legacy.sql:/docker-entrypoint-initdb.d/01-seed-legacy.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-audit_admin} -d ${PGDATABASE:-audit_prod}"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

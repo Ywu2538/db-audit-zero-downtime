@@ -1,0 +1,171 @@
+name: ShipForge Course Check (AUD-2026-0315)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-integrity:
+    name: verify-integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify verifier integrity & ownership code
+        env:
+          SU_REQUIRE_VERIFY_CODE: "1"
+        run: node checks/verify.mjs --check-integrity
+
+  check-01-baseline:
+    name: check-01-baseline
+    needs: [verify-integrity]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: audit_admin
+          POSTGRES_PASSWORD: audit_admin_pass
+          POSTGRES_DB: audit_prod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U audit_admin -d audit_prod"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DATABASE_URL: postgres://audit_admin:audit_admin_pass@127.0.0.1:5432/audit_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run db:seed
+      - run: node checks/verify.mjs audit-baseline-discovery
+
+  check-02-pii:
+    name: check-02-pii
+    needs: [verify-integrity]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: audit_admin
+          POSTGRES_PASSWORD: audit_admin_pass
+          POSTGRES_DB: audit_prod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U audit_admin -d audit_prod"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DATABASE_URL: postgres://audit_admin:audit_admin_pass@127.0.0.1:5432/audit_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run db:seed
+      - run: node checks/verify.mjs pii-expand-contract
+
+  check-03-index:
+    name: check-03-index
+    needs: [verify-integrity]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: audit_admin
+          POSTGRES_PASSWORD: audit_admin_pass
+          POSTGRES_DB: audit_prod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U audit_admin -d audit_prod"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DATABASE_URL: postgres://audit_admin:audit_admin_pass@127.0.0.1:5432/audit_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run db:seed
+      - run: node checks/verify.mjs concurrent-index-tuning
+
+  check-04-ledger:
+    name: check-04-ledger
+    needs: [verify-integrity]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: audit_admin
+          POSTGRES_PASSWORD: audit_admin_pass
+          POSTGRES_DB: audit_prod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U audit_admin -d audit_prod"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DATABASE_URL: postgres://audit_admin:audit_admin_pass@127.0.0.1:5432/audit_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run db:seed
+      - run: node checks/verify.mjs immutable-audit-chain
+
+  check-05-rbac-cutover:
+    name: check-05-rbac-cutover
+    needs: [verify-integrity]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: audit_admin
+          POSTGRES_PASSWORD: audit_admin_pass
+          POSTGRES_DB: audit_prod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U audit_admin -d audit_prod"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DATABASE_URL: postgres://audit_admin:audit_admin_pass@127.0.0.1:5432/audit_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run db:seed
+      - run: node checks/verify.mjs rbac-cutover-gate
+
+  check-06-compliance-ci:
+    name: check-06-compliance-ci
+    needs: [verify-integrity]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node checks/verify.mjs audit-evidence-ci

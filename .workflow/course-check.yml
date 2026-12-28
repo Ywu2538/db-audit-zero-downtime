@@ -1,0 +1,63 @@
+version: "1.0"
+name: course-check
+displayName: ShipForge 数据库合规审计黑盒验收 (AUD-2026-0315)
+triggers:
+  trigger: auto
+  push:
+    branches:
+      include:
+        - ".*"
+stages:
+  - name: integrity
+    displayName: 完整性与归属校验
+    steps:
+      - step: build@nodejs
+        name: verify-integrity
+        displayName: verify-integrity
+        nodeVersion: 22.12.0
+        commands:
+          - SU_REQUIRE_VERIFY_CODE=1 node checks/verify.mjs --check-integrity
+  - name: modules
+    displayName: 六模块真库黑盒验真
+    steps:
+      - step: build@nodejs
+        name: check-01-baseline
+        displayName: check-01-baseline
+        nodeVersion: 22.12.0
+        commands:
+          - docker compose up -d --wait
+          - node checks/verify.mjs audit-baseline-discovery
+      - step: build@nodejs
+        name: check-02-pii
+        displayName: check-02-pii
+        nodeVersion: 22.12.0
+        commands:
+          - docker compose up -d --wait
+          - node checks/verify.mjs pii-expand-contract
+      - step: build@nodejs
+        name: check-03-index
+        displayName: check-03-index
+        nodeVersion: 22.12.0
+        commands:
+          - docker compose up -d --wait
+          - node checks/verify.mjs concurrent-index-tuning
+      - step: build@nodejs
+        name: check-04-ledger
+        displayName: check-04-ledger
+        nodeVersion: 22.12.0
+        commands:
+          - docker compose up -d --wait
+          - node checks/verify.mjs immutable-audit-chain
+      - step: build@nodejs
+        name: check-05-rbac-cutover
+        displayName: check-05-rbac-cutover
+        nodeVersion: 22.12.0
+        commands:
+          - docker compose up -d --wait
+          - node checks/verify.mjs rbac-cutover-gate
+      - step: build@nodejs
+        name: check-06-compliance-ci
+        displayName: check-06-compliance-ci
+        nodeVersion: 22.12.0
+        commands:
+          - node checks/verify.mjs audit-evidence-ci

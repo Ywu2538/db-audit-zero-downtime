@@ -1,0 +1,37 @@
+schemaVersion: 1
+slug: db-audit-zero-downtime
+mode: scenario
+ticketId: AUD-2026-0315
+title: 数据库合规审计与零停机 Schema 改造实战
+ciWorkflow: course-check.yml
+nodes:
+  - id: audit-baseline-discovery
+    stage: baseline
+    branch: feat/audit-baseline-discovery
+    ciJob: check-01-baseline
+    needs: []
+  - id: pii-expand-contract
+    stage: remediation
+    branch: feat/pii-expand-contract
+    ciJob: check-02-pii
+    needs: [audit-baseline-discovery]
+  - id: concurrent-index-tuning
+    stage: remediation
+    branch: feat/concurrent-index-tuning
+    ciJob: check-03-index
+    needs: [audit-baseline-discovery]
+  - id: immutable-audit-chain
+    stage: remediation
+    branch: feat/immutable-audit-chain
+    ciJob: check-04-ledger
+    needs: [audit-baseline-discovery]
+  - id: rbac-cutover-gate
+    stage: cutover
+    branch: feat/rbac-cutover-gate
+    ciJob: check-05-rbac-cutover
+    needs: [pii-expand-contract, concurrent-index-tuning, immutable-audit-chain]
+  - id: audit-evidence-ci
+    stage: signoff
+    branch: feat/audit-evidence-ci
+    ciJob: check-06-compliance-ci
+    needs: [rbac-cutover-gate]
