@@ -1,3 +1,16 @@
--- TODO (Module 3 · Step 1): 在显式事务块外使用 CREATE INDEX CONCURRENTLY IF NOT EXISTS 创建复合索引与盲索引
--- 严禁使用普通 CREATE INDEX，严禁包含 BEGIN / COMMIT
-SELECT 'TODO: implement sql/02-concurrent-indexes.sql' AS status;
+-- Module 3 · Zero-Lock Concurrent Indexes (MUST run outside any explicit transaction block)
+-- Ensures phone_hash exists if this parallel module runs before Module 2.
+
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS phone_hash CHAR(64);
+
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_tenant_status_created
+  ON orders (tenant_id, status, created_at DESC);
+
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_customer_created
+  ON orders (customer_id, created_at DESC);
+
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_customers_phone_hash
+  ON customers (phone_hash);
+
+ANALYZE orders;
+ANALYZE customers;

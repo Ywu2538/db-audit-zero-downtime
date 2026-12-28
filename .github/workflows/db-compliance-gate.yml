@@ -1,0 +1,42 @@
+name: DB Compliance Release Gate
+
+on:
+  push:
+    branches: [main, solution]
+  pull_request:
+
+jobs:
+  compliance-gate:
+    name: Real Postgres 17 Zero-Downtime Compliance Gate
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: audit_admin
+          POSTGRES_PASSWORD: audit_admin_pass
+          POSTGRES_DB: audit_prod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U audit_admin -d audit_prod"
+          --health-interval=3s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DATABASE_URL: postgres://audit_admin:audit_admin_pass@127.0.0.1:5432/audit_prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run static SQL anti-lock & privilege linter
+        run: node scripts/migration-linter.mjs
+      - name: Seed legacy non-compliant production database
+        run: npm run db:seed
+      - name: Verify full zero-downtime migration & compliance suite
+        run: |
+          node checks/verify.mjs --all
+          npm run probe
+          npm run gate:explain
+          npm test
